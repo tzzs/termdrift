@@ -1,0 +1,10 @@
+{
+  "name": "termdrift",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A local web app for spotting the name of an idea and asking about it in context.",
+  "license": "MIT",
+  "engines": { "node": ">=22" },
+  "scripts": { "start": "node server.mjs", "test": "node --test" }
+}

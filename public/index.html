@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Termdrift · 术语流</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23101518%27/%3E%3Cpath d=%27M8 24L24 8%27 stroke=%27%23b6efce%27 stroke-width=%273%27/%3E%3Ccircle cx=%278%27 cy=%2724%27 r=%273%27 fill=%27%23b6efce%27/%3E%3Ccircle cx=%2724%27 cy=%278%27 r=%273%27 fill=%27%23b6efce%27/%3E%3C/svg%3E"><link rel="stylesheet" href="/styles.css"><script type="module" src="/app.js"></script></head>
+<body>
+<header class="top"><div class="brand"><span class="glyph" aria-hidden="true">╱</span><strong>Termdrift</strong><span class="brand-cn">术语流</span></div><span class="mode" id="mode">连接中</span></header>
+<main class="shell">
+<section class="controls" aria-label="设置场景">
+<form id="scene-form">
+<label for="scene">SCENE <span>场景</span></label><input id="scene" required maxlength="360" autocomplete="off" placeholder="输入你想了解的场景，如：多人射击游戏的战术沟通"><button class="primary" type="submit">生成术语 <span aria-hidden="true">↗</span></button>
+</form>
+<div class="presets" aria-label="示例场景"><span>试试</span><button type="button" data-scene="第一次设计一个 Windows 桌面应用的设置页">Windows 设置</button><button type="button" data-scene="桌面应用的 UI 设计">UI 设计</button><button type="button" data-scene="多人射击游戏的战术沟通">射击游戏</button><button type="button" data-scene="AI Agent Harness 工程">Agent Harness</button></div>
+<p class="notice" id="notice" aria-live="polite"></p>
+</section>
+<section class="workspace" aria-label="术语探索">
+<div class="stage">
+<div class="stage-heading"><div><span class="on" aria-hidden="true"></span><span class="eyebrow">TERM STREAM</span><h1>让术语流过来</h1></div><span class="stage-tip">悬停或聚焦，看释义 · 点击，看详情</span></div>
+<div id="display" class="display"></div>
+<section id="peek" class="peek" hidden aria-live="polite"></section>
+</div>
+<aside class="detail" aria-labelledby="detail-heading">
+<div class="detail-label"><span class="eyebrow">FIELD NOTES / 词条详情</span><button id="clear" type="button" aria-label="关闭词条详情" hidden>×</button></div>
+<div id="detail-content"><h2 id="detail-heading">把好奇留下</h2><p>选中一个术语，就能看到它在当前场景里是什么意思、怎么用，以及可以继续追问什么。</p></div>
+</aside>
+</section>
+<footer class="transport" aria-label="播放设置"><span id="count">0 个术语</span><div class="transport-actions"><button type="button" id="play" aria-pressed="false">暂停滚动</button><label for="speed">速度 <input id="speed" type="range" min="0.5" max="2" step="0.25" value="1"><output id="speed-value" for="speed">1×</output></label><button type="button" id="view" aria-pressed="false">列表视图</button></div></footer>
+</main></body></html>

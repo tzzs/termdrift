@@ -27,12 +27,17 @@ test("the actual browser entry points and assets work with the safe default serv
     const text = await page.text();
     assert.ok(text.includes("Termdrift"));
     assert.ok(text.includes(script));
+    assert.match(text, /data-language="zh"/);
+    assert.match(text, /data-language="en"/);
     assert.doesNotMatch(text, /<script[^>]*>\s*[^\s<]/i);
     const asset = await fetch(base + script);
     assert.equal(asset.status, 200);
     assert.match(asset.headers.get("content-type"), /javascript/);
     await asset.text();
   }
+  const module = await fetch(base + "/i18n.js");
+  assert.equal(module.status, 200);
+  assert.match(module.headers.get("content-type"), /javascript/);
   const css = await fetch(base + "/styles.css");
   assert.equal(css.status, 200);
   assert.match(css.headers.get("content-type"), /^text\/css/);

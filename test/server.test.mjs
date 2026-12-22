@@ -35,6 +35,7 @@ test("demo serves distinct curated terms, canonical followup, and guidance for u
     const { mode, terms } = await res.json();
     assert.equal(mode, "demo");
     assert.equal(terms.length, 10);
+    assert.ok(terms.every(x => Object.values(x.en).length === 4 && Object.values(x.en).every(v => typeof v === "string" && v && !/\p{Script=Han}/u.test(v))));
     assert.equal(new Set(terms.map((x) => x.id)).size, 10);
     assert.ok(
       terms.every(
@@ -55,6 +56,9 @@ test("demo serves distinct curated terms, canonical followup, and guidance for u
     ).json();
     assert.match(follow.answer, /离线示例/);
     assert.ok(follow.answer.includes(terms[0].definition));
+    const english = await (await post(url, "/api/chat", { scene, term: terms[0], question: "What does this mean?", language: "en" })).json();
+    assert.match(english.answer, /offline example/);
+    assert.ok(english.answer.includes(terms[0].en.definition));
   }
   const res = await post(url, "/api/terms", { scene: "咖啡烘焙" });
   assert.equal(res.status, 422);
@@ -132,6 +136,7 @@ test("DeepSeek mock keeps token upstream, validates schema and uses only request
     example: "分栏",
     contrast: "不是配色",
     question: "何时分栏？",
+    en: {definition: "Spatial arrangement of interface elements", example: "Columns", contrast: "Not the color scheme", question: "When should I use columns?"},
   };
   const url = await start(t, {
     apiKey: "dummy-secret",
@@ -179,6 +184,9 @@ test("DeepSeek mock keeps token upstream, validates schema and uses only request
     ["system", "user", "user", "user"],
   );
   assert.equal(calls[1].messages.at(-1).content, "问句");
+  assert.equal(terms[0].en.definition, sample.en.definition);
+  await post(url, "/api/chat", { scene, term: terms[0], question: "What?", language:"en" });
+  assert.match(calls[2].messages[0].content, /in English/);
 });
 
 test("upstream failure does not echo the token or provider errors", async (t) => {

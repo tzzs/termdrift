@@ -11,42 +11,42 @@
 </head>
 <body class="explorer">
   <header class="masthead">
-    <a class="brand" href="/" aria-label="Termdrift 术语流"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Termdrift<span class="brand-cn">术语流</span></a>
-    <span class="mode" id="mode">连接中</span>
+    <a class="brand" href="/" aria-label="Termdrift 术语流" data-i18n-label="Termdrift 术语流"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Termdrift<span class="brand-cn"><span data-i18n="术语流">术语流</span></span></a>
+    <div class="header-tools"><span class="mode" id="mode">连接中</span><div class="language-switch" role="group" aria-label="Language / 语言"><button type="button" data-language="zh" aria-pressed="true" aria-label="简体中文">中</button><button type="button" data-language="en" aria-pressed="false" aria-label="English">EN</button></div></div>
   </header>
   <main>
     <section class="intro" aria-labelledby="page-title">
-      <h1 id="page-title">找到那个词<span>。</span></h1>
+      <h1 id="page-title"><span data-i18n="找到那个词">找到那个词</span><span data-i18n="。">。</span></h1>
       <div class="scene-tools">
         <form id="scene-form">
-          <label for="scene">描述你想了解的场景</label>
-          <div class="input-line"><input id="scene" required maxlength="360" autocomplete="off" placeholder="例如：多人射击游戏的战术沟通"><button class="primary" type="submit">生成术语 <span aria-hidden="true">↗</span></button></div>
+          <label for="scene"><span data-i18n="描述你想了解的场景">描述你想了解的场景</span></label>
+          <div class="input-line"><input id="scene" required maxlength="360" autocomplete="off" placeholder="例如：多人射击游戏的战术沟通" data-i18n-placeholder="例如：多人射击游戏的战术沟通"><button class="primary" type="submit"><span data-i18n="生成术语">生成术语 </span><span aria-hidden="true">↗</span></button></div>
         </form>
-        <div class="presets" aria-label="示例场景">
-          <span>试试</span><button type="button" data-scene="第一次设计一个 Windows 桌面应用的设置页">Windows 设置</button><button type="button" data-scene="桌面应用的 UI 设计">UI 设计</button><button type="button" data-scene="多人射击游戏的战术沟通">射击游戏</button><button type="button" data-scene="AI Agent Harness 工程">Agent Harness</button>
+        <div class="presets" aria-label="示例场景" data-i18n-label="示例场景">
+          <span><span data-i18n="试试">试试</span></span><button type="button" data-scene="第一次设计一个 Windows 桌面应用的设置页" data-scene-en="Designing the settings page of a Windows desktop app"><span data-i18n="Windows 设置">Windows 设置</span></button><button type="button" data-scene="桌面应用的 UI 设计" data-scene-en="Desktop app UI design"><span data-i18n="UI 设计">UI 设计</span></button><button type="button" data-scene="多人射击游戏的战术沟通" data-scene-en="Tactical communication in FPS games"><span data-i18n="射击游戏">射击游戏</span></button><button type="button" data-scene="AI Agent Harness 工程" data-scene-en="AI Agent Harness engineering">Agent Harness</button>
         </div>
         <p class="notice" id="notice" role="status"></p>
       </div>
     </section>
-    <section class="field" aria-label="术语探索">
+    <section class="field" aria-label="术语探索" data-i18n-label="术语探索">
       <div class="field-header">
-        <span class="field-label"><span aria-hidden="true">←</span> 术语流</span>
-        <span class="field-tip">悬停释义 <span aria-hidden="true">·</span> 点开详情</span>
+        <span class="field-label"><span aria-hidden="true">←</span><span data-i18n="术语流"> 术语流</span></span>
+        <span class="field-tip"><span data-i18n="悬停释义">悬停释义 </span><span aria-hidden="true">·</span><span data-i18n="点开详情"> 点开详情</span></span>
       </div>
       <div id="display" class="display"></div>
-      <section id="peek" class="peek" hidden aria-live="polite" aria-label="即时释义"></section>
-      <footer class="transport" aria-label="播放设置">
+      <section id="peek" class="peek" hidden aria-live="polite" aria-label="即时释义" data-i18n-label="即时释义"></section>
+      <footer class="transport" aria-label="播放设置" data-i18n-label="播放设置">
         <span id="count">0 个术语</span>
         <div class="transport-actions">
-          <button type="button" id="play" aria-pressed="false"><span class="transport-icon" aria-hidden="true">Ⅱ</span><span id="play-label">暂停滚动</span></button>
-          <label for="speed"><span>速度</span><input id="speed" type="range" min="0.5" max="2" step="0.25" value="1"><output id="speed-value" for="speed">1×</output></label>
-          <button type="button" id="view" aria-pressed="false"><span class="transport-icon" aria-hidden="true">≡</span><span id="view-label">列表视图</span></button>
+          <button type="button" id="play" aria-pressed="false"><span class="transport-icon" aria-hidden="true">Ⅱ</span><span id="play-label"><span data-i18n="暂停滚动">暂停滚动</span></span></button>
+          <label for="speed"><span><span data-i18n="速度">速度</span></span><input id="speed" type="range" min="0.5" max="2" step="0.25" value="1"><output id="speed-value" for="speed">1×</output></label>
+          <button type="button" id="view" aria-pressed="false"><span class="transport-icon" aria-hidden="true">≡</span><span id="view-label"><span data-i18n="列表视图">列表视图</span></span></button>
         </div>
       </footer>
     </section>
     <aside class="detail" id="detail" aria-labelledby="detail-heading" hidden>
-      <div class="detail-label"><span>词条详情</span><button id="clear" type="button" aria-label="关闭词条详情">×</button></div>
-      <div id="detail-content"><h2 id="detail-heading">词条详情</h2></div>
+      <div class="detail-label"><span><span data-i18n="词条详情">词条详情</span></span><button id="clear" type="button" aria-label="关闭词条详情" data-i18n-label="关闭词条详情">×</button></div>
+      <div id="detail-content"><h2 id="detail-heading"><span data-i18n="词条详情">词条详情</span></h2></div>
     </aside>
   </main>
 </body>

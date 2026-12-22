@@ -11,23 +11,23 @@
 </head>
 <body class="follow-up">
   <header class="masthead">
-    <a class="brand" href="/" aria-label="返回 Termdrift 术语流"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Termdrift</a>
-    <span class="mode" id="mode">连接中</span>
+    <a class="brand" href="/" aria-label="返回 Termdrift 术语流" data-i18n-label="返回 Termdrift 术语流"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Termdrift</a>
+    <div class="header-tools"><span class="mode" id="mode">连接中</span><div class="language-switch" role="group" aria-label="Language / 语言"><button type="button" data-language="zh" aria-pressed="true" aria-label="简体中文">中</button><button type="button" data-language="en" aria-pressed="false" aria-label="English">EN</button></div></div>
   </header>
   <main class="chat">
-    <a class="back" href="/">← 返回术语流</a>
+    <a class="back" href="/"><span data-i18n="← 返回术语流">← 返回术语流</span></a>
     <section class="chat-context" aria-labelledby="term-title">
       <p id="term-scene"></p>
       <h1 id="term-title">术语追问</h1>
       <p id="term-translation"></p>
       <p id="term-definition"></p>
     </section>
-    <section class="conversation" aria-label="词条追问">
-      <div class="chat-log" id="chat-log" role="log" aria-label="对话记录"></div>
+    <section class="conversation" aria-label="词条追问" data-i18n-label="词条追问">
+      <div class="chat-log" id="chat-log" role="log" aria-label="对话记录" data-i18n-label="对话记录"></div>
       <form class="chat-form" id="chat-form" hidden>
-        <label for="question">你想再问什么？</label>
+        <label for="question"><span data-i18n="你想再问什么？">你想再问什么？</span></label>
         <textarea id="question" rows="3" required maxlength="600"></textarea>
-        <button type="submit" class="primary">发送问题 <span aria-hidden="true">↗</span></button>
+        <button type="submit" class="primary"><span data-i18n="发送问题">发送问题 </span><span aria-hidden="true">↗</span></button>
       </form>
       <p class="notice" id="chat-status" role="status"></p>
     </section>

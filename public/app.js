@@ -1,3 +1,4 @@
+import { language, t, localized, countLabel, initLanguage } from "./i18n.js";
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries(
   [
@@ -19,7 +20,7 @@ const ui = Object.fromEntries(
     "view-label",
   ].map((id) => [id, byId(id)]),
 );
-const defaultScene = "第一次设计一个 Windows 桌面应用的设置页";
+const defaultScene = () => language === "en" ? "Designing the settings page of a Windows desktop app" : "第一次设计一个 Windows 桌面应用的设置页";
 const motion = matchMedia("(prefers-reduced-motion: reduce)");
 let list = motion.matches,
   viewOverridden = false,
@@ -44,23 +45,21 @@ const node = (tag, value, className) => {
 function setMode(value) {
   mode = value;
   ui.mode.textContent =
-    value === "deepseek"
-      ? "DeepSeek · 联网"
-      : value === "demo"
-        ? "离线词库"
-        : "服务未连接";
+    t(value === "deepseek" ? "DeepSeek · 联网" : value === "demo" ? "离线词库" : "服务未连接");
 }
+let noticeKey = "", noticeError = false;
 function status(message, error = false) {
-  ui.notice.textContent = message;
+  noticeKey = message; noticeError = error;
+  ui.notice.textContent = t(message);
   ui.notice.toggleAttribute("data-error", error);
 }
 function refreshControls() {
   ui.play.disabled = list || !termSet.length;
   ui.speed.disabled = list || !termSet.length;
-  ui["play-label"].textContent = manualPause ? "继续滚动" : "暂停滚动";
+  ui["play-label"].textContent = t(manualPause ? "继续滚动" : "暂停滚动");
   ui.play.firstElementChild.textContent = manualPause ? "▶" : "Ⅱ";
   ui.play.setAttribute("aria-pressed", String(manualPause));
-  ui["view-label"].textContent = list ? "弹幕视图" : "列表视图";
+  ui["view-label"].textContent = t(list ? "弹幕视图" : "列表视图");
   ui.view.setAttribute("aria-pressed", String(list));
   for (const animation of animations) {
     if (animation.playbackRate !== speed) animation.updatePlaybackRate(speed);
@@ -91,7 +90,7 @@ function showPreview(button, term) {
   previewButton = button;
   pausePreview = true;
   refreshControls();
-  ui.peek.replaceChildren(node("strong", term.term), node("p", term.definition));
+  ui.peek.replaceChildren(node("strong", term.term), node("p", localized(term).definition));
   ui.peek.hidden = false;
   positionPreview();
 }
@@ -105,21 +104,22 @@ function paintDetail(term) {
     copy.classList.toggle("is-selected", copy.dataset.copy === term?.id),
   );
   if (!term) return;
+  const copy = localized(term);
   const title = node("h2", term.term);
   title.id = "detail-heading";
   ui["detail-content"].replaceChildren(title);
   ui["detail-content"].append(
     node("p", term.translation, "translation"),
-    node("p", term.definition),
+    node("p", copy.definition),
   );
   for (const [label, value] of [
-    ["实际用法", term.example],
-    ["容易混淆", term.contrast],
-    ["可以这样问", term.question],
+    ["实际用法", copy.example],
+    ["容易混淆", copy.contrast],
+    ["可以这样问", copy.question],
   ]) {
-    if (value) ui["detail-content"].append(node("h3", label), node("p", value));
+    if (value) ui["detail-content"].append(node("h3", t(label)), node("p", value));
   }
-  const follow = node("a", "打开追问窗口 ↗", "follow");
+  const follow = node("a", t("打开追问窗口 ↗"), "follow");
   follow.href = "/chat.html";
   follow.target = "_blank";
   follow.rel = "noopener";
@@ -143,7 +143,7 @@ function paintDetail(term) {
       const key = `termdrift:${token}`;
       localStorage.setItem(
         key,
-        JSON.stringify({ created: Date.now(), scene, term, mode }),
+        JSON.stringify({ created: Date.now(), scene, term, mode, language }),
       );
       setTimeout(() => {
         try {
@@ -221,17 +221,17 @@ function draw() {
   animations = [];
   hidePreview();
   ui.display.replaceChildren();
-  ui.count.textContent = `${termSet.length} 个术语`;
+  ui.count.textContent = countLabel(termSet.length);
   if (!termSet.length) {
     const empty = node("div", "", "empty");
-    empty.append(node("strong", "描述一个场景"), node("span", "不知道该用什么词？从你正在做的事开始。"));
+    empty.append(node("strong", t("描述一个场景")), node("span", t("不知道该用什么词？从你正在做的事开始。")));
     ui.display.append(empty);
   } else if (list) {
     const ul = node("ul", "", "terms-list");
     for (const [index, term] of termSet.entries()) {
       const item = node("li");
       const button = makeTile(term, index, true);
-      button.title = term.definition;
+      button.title = localized(term).definition;
       item.append(button);
       ul.append(item);
     }
@@ -316,7 +316,7 @@ ui["scene-form"].addEventListener("submit", (event) => {
 });
 document.querySelectorAll("[data-scene]").forEach((button) =>
   button.addEventListener("click", () => {
-    ui.scene.value = button.dataset.scene;
+    ui.scene.value = language === "en" ? button.dataset.sceneEn : button.dataset.scene;
     if (mode !== "demo") {
       ui.scene.focus();
       status("示例已填入。点击「生成术语」后才会发送该场景。");
@@ -374,14 +374,22 @@ new ResizeObserver((entries) => {
     if (!list && !ui.display.contains(document.activeElement)) draw();
   });
 }).observe(ui.display);
+initLanguage(() => {
+  document.title = t("Termdrift · 术语流");
+  if (mode) setMode(mode);
+  status(noticeKey, noticeError);
+  draw();
+  paintDetail(selected);
+});
+document.title = t("Termdrift · 术语流");
 draw();
 const metadata = await fetch("/api/meta")
   .then((response) => (response.ok ? response.json() : null))
   .catch(() => null);
 setMode(metadata?.mode);
 if (mode === "demo" && !request && !ui.scene.value) {
-  ui.scene.value = defaultScene;
-  generate(defaultScene);
+  ui.scene.value = defaultScene();
+  generate(defaultScene());
 } else if (mode === "deepseek" && !request)
   status("仅在点击生成或发送问题后，内容才会交给 DeepSeek。");
 else if (!mode && !request)

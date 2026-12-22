@@ -28,6 +28,6 @@ npm test
 
 ### Language / 语言
 
-Use the **中 / EN** controls in the header to switch interface and definitions immediately (including all offline examples). The bilingual term names remain visible. Language preference is stored locally. Follow-up answers use the selected language; existing message text and custom input stay unchanged.
+Use the **中 / EN** controls in the header to switch interface and definitions immediately (including all offline examples). The current language is the prominent term name, with the other language as a smaller reference. Language preference is stored locally. Follow-up answers use the selected language; existing message text and custom input stay unchanged.
 
-右上角 **中 / EN** 切换界面及释义，保留术语的中英文对照；语言偏好保存在浏览器。追问按当前语言回答，保留已输入的内容和原有对话。
+右上角 **中 / EN** 切换界面及释义，当前语言为主标题，另一种语言保留为小字对照；语言偏好保存在浏览器。追问按当前语言回答，保留已输入的内容和原有对话。

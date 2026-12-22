@@ -1,4 +1,4 @@
-import { language, t, localized, initLanguage } from "./i18n.js";
+import { language, t, localized, termLabels, initLanguage } from "./i18n.js";
 const byId = (id) => document.getElementById(id);
 const token = location.hash.slice(1);
 let context;
@@ -42,7 +42,7 @@ if (
     modeNow = current;
     byId("mode").textContent = t(current === "deepseek" ? "DeepSeek · 联网对话" : "离线示例");
   };
-  const add = (role, content) => {
+  const add = (role, content, responseLanguage) => {
     const article = document.createElement("article");
     article.className = `message ${role}`;
     const title = document.createElement("strong");
@@ -50,6 +50,7 @@ if (
     title.textContent = t(role === "user" ? "你" : "术语助手");
     const body = document.createElement("p");
     body.textContent = content;
+    if (role === "assistant" && responseLanguage) body.lang = responseLanguage === "en" ? "en" : "zh-CN";
     article.append(title, body);
     log.append(article);
     if (log.children.length > 24) log.firstElementChild.remove();
@@ -58,13 +59,16 @@ if (
     const oldSuggested = previous === "en" ? term.en?.question : term.question;
     if (previous && question.value === oldSuggested) question.value = localized(term).question || "";
     setMode(modeNow);
-    byId("term-title").textContent = term.term;
+    const names = termLabels(term);
+    byId("term-title").textContent = names.primary;
+    byId("term-title").lang = names.primaryLang;
     byId("term-scene").textContent = t("场景：") + scene;
-    byId("term-translation").textContent = term.translation === term.term ? "" : (term.translation || "");
+    byId("term-translation").textContent = names.secondary;
+    byId("term-translation").lang = names.secondaryLang;
     byId("term-definition").textContent = localized(term).definition;
     for (const label of log.querySelectorAll("[data-role]")) label.textContent = t(label.dataset.role === "user" ? "你" : "术语助手");
     showStatus(statusKey);
-    document.title = `${term.term} · Termdrift`;
+    document.title = `${names.primary} · Termdrift`;
   };
   question.value = (localized(term).question || "").slice(0, 600);
   form.hidden = false;
@@ -73,6 +77,7 @@ if (
     event.preventDefault();
     const input = question.value.trim();
     if (!input || pending) return;
+    const sendLanguage = language;
     pending = true;
     form.querySelector("button").disabled = true;
     showStatus("正在回答…");
@@ -87,7 +92,7 @@ if (
         body: JSON.stringify({
           scene,
           term,
-          language,
+          language: sendLanguage,
           question: input,
           history: turns.slice(-8),
         }),
@@ -97,7 +102,7 @@ if (
         throw new Error("chat failed");
       setMode(data.mode);
       add("user", input);
-      add("assistant", data.answer);
+      add("assistant", data.answer, sendLanguage);
       turns.push(
         { role: "user", content: input },
         { role: "assistant", content: data.answer.slice(0, 1500) },

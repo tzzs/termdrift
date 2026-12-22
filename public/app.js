@@ -1,4 +1,4 @@
-import { language, t, localized, countLabel, initLanguage } from "./i18n.js";
+import { language, t, localized, termLabels, countLabel, initLanguage } from "./i18n.js";
 const byId = (id) => document.getElementById(id);
 const ui = Object.fromEntries(
   [
@@ -85,12 +85,18 @@ function positionPreview() {
   ui.peek.style.setProperty("--peek-x", `${x}px`);
   ui.peek.style.setProperty("--peek-y", `${y}px`);
 }
+function labelNode(tag, label, lang, className) {
+  const el = node(tag, label, className);
+  el.lang = lang;
+  return el;
+}
 function showPreview(button, term) {
   if (selected?.id === term.id) return;
   previewButton = button;
   pausePreview = true;
   refreshControls();
-  ui.peek.replaceChildren(node("strong", term.term), node("p", localized(term).definition));
+  const names = termLabels(term);
+  ui.peek.replaceChildren(labelNode("strong", names.primary, names.primaryLang), node("p", localized(term).definition));
   ui.peek.hidden = false;
   positionPreview();
 }
@@ -105,13 +111,12 @@ function paintDetail(term) {
   );
   if (!term) return;
   const copy = localized(term);
-  const title = node("h2", term.term);
+  const names = termLabels(term);
+  const title = labelNode("h2", names.primary, names.primaryLang);
   title.id = "detail-heading";
   ui["detail-content"].replaceChildren(title);
-  ui["detail-content"].append(
-    node("p", term.translation, "translation"),
-    node("p", copy.definition),
-  );
+  if (names.secondary) ui["detail-content"].append(labelNode("p", names.secondary, names.secondaryLang, "translation"));
+  ui["detail-content"].append(node("p", copy.definition));
   for (const [label, value] of [
     ["实际用法", copy.example],
     ["容易混淆", copy.contrast],
@@ -171,9 +176,9 @@ function makeTile(term, index, isList = false, isClone = false) {
   const button = node(isClone ? "span" : "button", "", isClone ? "tile clone" : "tile");
   const order = node("span", String(index + 1).padStart(2, "0"), "tile-index");
   order.setAttribute("aria-hidden", "true");
-  button.append(order, node("span", term.term, "tile-title"));
-  if (term.translation && term.translation !== term.term)
-    button.append(node("small", term.translation, "tile-caption"));
+  const names = termLabels(term);
+  button.append(order, labelNode("span", names.primary, names.primaryLang, "tile-title"));
+  if (names.secondary) button.append(labelNode("small", names.secondary, names.secondaryLang, "tile-caption"));
   button.addEventListener("pointerenter", (event) => {
     if (!isList && event.pointerType === "mouse") showPreview(button, term);
   });

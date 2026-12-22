@@ -174,7 +174,7 @@ export function createServer({
           .slice(0, 12)
           .map((raw, i) => {
             const term = safeTerm(raw, i);
-            return term?.en && term.definition &&
+            return term?.en && term.translation && term.definition &&
               term.example &&
               term.contrast &&
               term.question

@@ -69,6 +69,20 @@ export let language = "zh";
 try { if (localStorage.getItem(preference) === "en") language = "en"; } catch {}
 export const t = (key) => language === "en" ? (strings[key] ?? key) : key;
 export const localized = term => language === "en" && term?.en ? {...term, ...term.en} : term;
+// Display names are presentation only: keep the canonical English name and
+// stable ID intact for matching, popup context and API requests.
+export function termLabels(term, locale = language) {
+  const english = term.term?.trim() || "";
+  const chinese = term.translation?.trim() || "";
+  const useChinese = locale === "zh" && chinese && chinese !== english;
+  const both = english && chinese && english !== chinese;
+  return {
+    primary: useChinese ? chinese : english || chinese,
+    primaryLang: useChinese || !english ? "zh-CN" : "en",
+    secondary: both ? (useChinese ? english : chinese) : "",
+    secondaryLang: useChinese ? "en" : "zh-CN",
+  };
+}
 export const countLabel = count => language === "en" ? `${count} ${count === 1 ? "term" : "terms"}` : `${count} 个术语`;
 function apply() {
   document.documentElement.lang = language === "en" ? "en" : "zh-CN";

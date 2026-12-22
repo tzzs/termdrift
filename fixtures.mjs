@@ -255,7 +255,13 @@ export function sampleTerms(scene) {
             scene,
           )
         ? "ai"
-        : null;
+        : /\b(?:crosshair|recoil|shooter games?)\b/i.test(scene)
+          ? "fps"
+          : /\b(?:desktop apps?|settings pages?|interaction design)\b/i.test(scene)
+            ? "ui"
+            : /\b(?:coding assistants?|tool calling|language model)\b/i.test(scene)
+              ? "ai"
+              : null;
   if (!group) return [];
   return groups[group].map(
     ([term, translation, definition, example, contrast, english], i) => ({

@@ -1,0 +1,3 @@
+- insert:
+    - id: termdrift
+      name: '@tanzz/dsh-termdrift'

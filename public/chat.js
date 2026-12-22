@@ -11,7 +11,7 @@ try {
 } catch {
   context = undefined;
 }
-if (token) history.replaceState(null, "", "/chat.html");
+if (token) history.replaceState(null, "", location.pathname);
 const form = byId("chat-form"),
   question = byId("question"),
   status = byId("chat-status"),
@@ -36,11 +36,11 @@ if (
   const turns = [];
   let pending = false;
   let modeNow = mode;
-  let statusKey = mode === "deepseek" ? "只在点击发送时将场景、词条和最近对话交给 DeepSeek。" : "离线示例，不会调用 DeepSeek。";
+  let statusKey = mode === "harness" ? "使用 DSH 当前默认模型，仅在提交场景或问题后发送内容。" : mode === "deepseek" ? "只在点击发送时将场景、词条和最近对话交给 DeepSeek。" : "离线示例，不会调用 DeepSeek。";
   const showStatus = key => { statusKey = key; status.textContent = t(key); };
   const setMode = (current) => {
     modeNow = current;
-    byId("mode").textContent = t(current === "deepseek" ? "DeepSeek · 联网对话" : "离线示例");
+    byId("mode").textContent = t(current === "harness" ? "DSH · 已连接" : current === "deepseek" ? "DeepSeek · 联网对话" : "离线示例");
   };
   const add = (role, content, responseLanguage) => {
     const article = document.createElement("article");
@@ -85,7 +85,7 @@ if (
     const abort = () => controller.abort();
     window.addEventListener("pagehide", abort, { once: true });
     try {
-      const response = await fetch("/api/chat", {
+      const response = await fetch("./api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         signal: controller.signal,

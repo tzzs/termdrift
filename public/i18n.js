@@ -1,4 +1,7 @@
 const strings = {
+  "DSH · 已连接":"DSH · Connected",
+  "使用 DSH 当前默认模型，仅在提交场景或问题后发送内容。":"Uses the default DSH model. Content is sent only when you submit a scene or question.",
+  "请先在 DSH 中登录并选择可用模型，然后重试。":"Sign in and select an available model in DSH, then try again.",
   "Termdrift · 术语流":"Termdrift · Explore",
   "Termdrift · 术语追问":"Termdrift · Explore a term",
   "Termdrift 术语流":"Termdrift",

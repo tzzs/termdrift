@@ -1,10 +1,43 @@
 {
-  "name": "termdrift",
+  "name": "@tanzz/dsh-termdrift",
   "version": "0.1.0",
   "private": true,
   "type": "module",
   "description": "A local web app for spotting the name of an idea and asking about it in context.",
   "license": "MIT",
-  "engines": { "node": ">=22" },
-  "scripts": { "start": "node server.mjs", "test": "node --test" }
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test"
+  },
+  "main": "./dsh/host.js",
+  "exports": {
+    ".": "./dsh/host.js",
+    "./client": "./dsh/client.js"
+  },
+  "files": [
+    "dsh",
+    "public",
+    "server.mjs",
+    "fixtures.mjs",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "immediately": true,
+      "inject": [
+        "@deepseek-ai/dsh-client-locale",
+        "@deepseek-ai/dsh-client-ui-layout",
+        "@deepseek-ai/dsh-client-ui-sidebar"
+      ]
+    }
+  }
 }

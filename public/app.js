@@ -45,7 +45,7 @@ const node = (tag, value, className) => {
 function setMode(value) {
   mode = value;
   ui.mode.textContent =
-    t(value === "deepseek" ? "DeepSeek · 联网" : value === "demo" ? "离线词库" : "服务未连接");
+    t(value === "harness" ? "DSH · 已连接" : value === "deepseek" ? "DeepSeek · 联网" : value === "demo" ? "离线词库" : "服务未连接");
 }
 let noticeKey = "", noticeError = false;
 function status(message, error = false) {
@@ -125,7 +125,7 @@ function paintDetail(term) {
     if (value) ui["detail-content"].append(node("h3", t(label)), node("p", value));
   }
   const follow = node("a", t("打开追问窗口 ↗"), "follow");
-  follow.href = "/chat.html";
+  follow.href = "./chat.html";
   follow.target = "_blank";
   follow.rel = "noopener";
   follow.addEventListener("click", (event) => {
@@ -157,7 +157,7 @@ function paintDetail(term) {
           /* storage may have been disabled */
         }
       }, 300000);
-      follow.href = `/chat.html#${token}`;
+      follow.href = `./chat.html#${token}`;
     } catch {
       event.preventDefault();
       status("无法在独立窗口传递词条。请检查浏览器是否允许本站存储。", true);
@@ -282,7 +282,7 @@ async function generate(value) {
   status("正在整理这个场景的术语…");
   ui.display.setAttribute("aria-busy", "true");
   try {
-    const response = await fetch("/api/terms", {
+    const response = await fetch("./api/terms", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ scene: value }),
@@ -291,7 +291,7 @@ async function generate(value) {
     const data = await response.json();
     if (!response.ok)
       throw new Error(
-        response.status === 422 ? "offline-unknown" : "generation failed",
+        response.status === 422 ? "offline-unknown" : response.status === 503 && mode === "harness" ? "harness-unavailable" : "generation failed",
       );
     if (!Array.isArray(data.terms)) throw new Error("generation failed");
     if (request !== current || current.signal.aborted) return;
@@ -308,7 +308,7 @@ async function generate(value) {
     status(
       error.message === "offline-unknown"
         ? "离线词库暂不覆盖这个场景。请试试上面的示例，或启用 DeepSeek 后探索任意场景。"
-        : "没有生成新词条，原来的内容仍保留。可点击「生成术语」重试。",
+        : error.message === "harness-unavailable" ? "请先在 DSH 中登录并选择可用模型，然后重试。" : "没有生成新词条，原来的内容仍保留。可点击「生成术语」重试。",
       true,
     );
   } finally {
@@ -388,14 +388,16 @@ initLanguage(() => {
 });
 document.title = t("Termdrift · 术语流");
 draw();
-const metadata = await fetch("/api/meta")
+const metadata = await fetch("./api/meta")
   .then((response) => (response.ok ? response.json() : null))
   .catch(() => null);
 setMode(metadata?.mode);
 if (mode === "demo" && !request && !ui.scene.value) {
   ui.scene.value = defaultScene();
   generate(defaultScene());
-} else if (mode === "deepseek" && !request)
+} else if (mode === "harness" && !request)
+  status("使用 DSH 当前默认模型，仅在提交场景或问题后发送内容。");
+else if (mode === "deepseek" && !request)
   status("仅在点击生成或发送问题后，内容才会交给 DeepSeek。");
 else if (!mode && !request)
   status("暂时读不到服务模式。请检查本地服务。", true);

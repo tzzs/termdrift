@@ -17,3 +17,7 @@
 4. 点击追问打开同源的独立学习窗口，带上当前场景与该词；不会把场景写进 URL。
 5. 演示区不冒充 AI；在线生成失败不把旧场景的结果当新结果，用户可以重试。
 6. 默认只监听本机。在线模式明确告知会向 DeepSeek 发送本次场景和所问内容；不上传文件，不自动读取聊天历史。
+
+## DSH plugin path
+
+The standalone interface remains the shared UI. The DSH bundle registers owner-only exact routes on the authenticated Web carrier, mounts the shared UI in a same-origin panel, and uses the configured default model through the host LLM service. Explicit submissions only; no session log access, file tools, credentials, background calls or external listener. The direct API path remains confined to standalone mode.

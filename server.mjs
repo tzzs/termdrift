@@ -86,15 +86,22 @@ async function readJSON(req) {
 function context(input) {
   return JSON.stringify(input);
 }
-export function createServer({
+export function createRequestHandler({
   apiKey = process.env.DEEPSEEK_API_KEY,
   model = process.env.DEEPSEEK_MODEL || "deepseek-flash",
   fetcher = globalThis.fetch,
   assetDir = DIR,
+  harness,
 } = {}) {
-  const mode = apiKey ? "deepseek" : "demo";
+  if (harness && (typeof harness.authorize !== "function" || typeof harness.complete !== "function")) throw Error("Invalid Harness adapter");
+  const mode = harness ? "harness" : apiKey ? "deepseek" : "demo";
   async function completion(messages, json = false) {
     try {
+      if (harness) {
+        const output = await harness.complete(messages, json);
+        if (typeof output !== "string" || !output.trim() || output.length > 40000) throw Error();
+        return output;
+      }
       const response = await fetcher(CURSOR, {
         method: "POST",
         redirect: "error",
@@ -119,25 +126,34 @@ export function createServer({
       return result;
     } catch (err) {
       throw problem(
-        err?.name === "TimeoutError" ? 504 : 502,
-        "DeepSeek 暂未返回有效内容，请稍后重试或检查服务端配置。",
+        err?.name === "TimeoutError" ? 504 : err?.code === "model-unavailable" ? 503 : err?.code === "busy" ? 429 : 502,
+        harness ? "Harness 未返回有效内容，请检查已登录的模型并重试。" : "DeepSeek 暂未返回有效内容，请稍后重试或检查服务端配置。",
       );
     }
   }
-  return http.createServer({ requestTimeout: 22000 }, async (req, res) => {
+  return async (req, res) => {
     const response = (status, type, body) => {
-      res.writeHead(status, { ...headers, "Content-Type": type });
+      if (res.destroyed || res.writableEnded) return;
+      const h = harness ? {...headers, "Content-Security-Policy": headers["Content-Security-Policy"].replace("frame-ancestors 'none'", "frame-ancestors 'self'")} : headers;
+      res.writeHead(status, { ...h, "Content-Type": type });
       res.end(req.method === "HEAD" ? undefined : body);
     };
     const send = (status, body) =>
       response(status, "application/json; charset=utf-8", JSON.stringify(body));
     try {
       const host = req.headers.host ?? "";
-      if (!/^(127\.0\.0\.1|localhost)(:\d{1,5})?$/i.test(host))
-        throw problem(403, "仅支持本机访问。");
-      if (req.headers.origin && req.headers.origin !== "http://" + host)
-        throw problem(403, "禁止跨站请求。");
-      const path = new URL(req.url, "http://" + host).pathname;
+      let path = new URL(req.url, "http://localhost").pathname;
+      if (harness) {
+        const denied = harness.authorize(req);
+        if (denied != null) throw problem(denied, "Harness access denied.");
+        if (!path.startsWith("/termdrift/")) throw problem(404, "页面不存在。");
+        path = path.slice("/termdrift".length);
+      } else {
+        if (!/^(127\.0\.0\.1|localhost)(:\d{1,5})?$/i.test(host))
+          throw problem(403, "仅支持本机访问。");
+        if (req.headers.origin && req.headers.origin !== "http://" + host)
+          throw problem(403, "禁止跨站请求。");
+      }
       if (path === "/api/meta" && req.method === "GET")
         return send(200, { mode });
       if (path === "/api/terms" && req.method === "POST") {
@@ -258,7 +274,10 @@ export function createServer({
         error: e.status ? e.message : "服务暂不可用。",
       });
     }
-  });
+  };
+}
+export function createServer(options) {
+  return http.createServer({requestTimeout: 22000}, createRequestHandler(options));
 }
 if (
   process.argv[1] &&

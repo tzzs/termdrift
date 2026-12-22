@@ -8,12 +8,15 @@ const ui = Object.fromEntries(
     "display",
     "peek",
     "detail-content",
+    "detail",
     "clear",
     "count",
     "play",
+    "play-label",
     "speed",
     "speed-value",
     "view",
+    "view-label",
   ].map((id) => [id, byId(id)]),
 );
 const defaultScene = "第一次设计一个 Windows 桌面应用的设置页";
@@ -29,7 +32,9 @@ let termSet = [],
   speed = 1,
   request,
   previewButton;
+const field = document.querySelector(".field");
 let animations = [];
+let scrollPending;
 const node = (tag, value, className) => {
   const element = document.createElement(tag);
   if (value) element.textContent = value;
@@ -40,9 +45,9 @@ function setMode(value) {
   mode = value;
   ui.mode.textContent =
     value === "deepseek"
-      ? "DEEPSEEK · 联网生成"
+      ? "DeepSeek · 联网"
       : value === "demo"
-        ? "DEMO · 离线词库"
+        ? "离线词库"
         : "服务未连接";
 }
 function status(message, error = false) {
@@ -52,12 +57,13 @@ function status(message, error = false) {
 function refreshControls() {
   ui.play.disabled = list || !termSet.length;
   ui.speed.disabled = list || !termSet.length;
-  ui.play.textContent = manualPause ? "继续滚动" : "暂停滚动";
+  ui["play-label"].textContent = manualPause ? "继续滚动" : "暂停滚动";
+  ui.play.firstElementChild.textContent = manualPause ? "▶" : "Ⅱ";
   ui.play.setAttribute("aria-pressed", String(manualPause));
-  ui.view.textContent = list ? "弹幕视图" : "列表视图";
+  ui["view-label"].textContent = list ? "弹幕视图" : "列表视图";
   ui.view.setAttribute("aria-pressed", String(list));
   for (const animation of animations) {
-    animation.updatePlaybackRate(speed);
+    if (animation.playbackRate !== speed) animation.updatePlaybackRate(speed);
     if (manualPause || pausePreview || document.hidden) animation.pause();
     else animation.play();
   }
@@ -68,41 +74,40 @@ function hidePreview() {
   ui.peek.hidden = true;
   refreshControls();
 }
+function positionPreview() {
+  if (!previewButton || ui.peek.hidden) return;
+  const bounds = field.getBoundingClientRect();
+  const item = previewButton.getBoundingClientRect();
+  const hint = ui.peek.getBoundingClientRect();
+  const end = ui.display.getBoundingClientRect().bottom - bounds.top;
+  const x = Math.max(12, Math.min(item.left + 24 - bounds.left, bounds.width - hint.width - 12));
+  const below = item.bottom - bounds.top + 9;
+  const y = below + hint.height < end ? below : Math.max(40, item.top - bounds.top - hint.height - 9);
+  ui.peek.style.setProperty("--peek-x", `${x}px`);
+  ui.peek.style.setProperty("--peek-y", `${y}px`);
+}
 function showPreview(button, term) {
+  if (selected?.id === term.id) return;
   previewButton = button;
   pausePreview = true;
-  ui.peek.textContent = `${term.term}：${term.definition}`;
-  ui.peek.hidden = false;
   refreshControls();
+  ui.peek.replaceChildren(node("strong", term.term), node("p", term.definition));
+  ui.peek.hidden = false;
+  positionPreview();
 }
 function paintDetail(term) {
   selected = term;
-  ui.clear.hidden = !term;
-  ui.display
-    .querySelectorAll("[data-term]")
-    .forEach((button) =>
-      button.setAttribute(
-        "aria-pressed",
-        String(button.dataset.term === term?.id),
-      ),
-    );
-  ui.display
-    .querySelectorAll("[data-copy]")
-    .forEach((copy) =>
-      copy.classList.toggle("is-selected", copy.dataset.copy === term?.id),
-    );
-  const title = node("h2", term?.term || "把好奇留下");
+  ui.detail.hidden = !term;
+  ui.display.querySelectorAll("[data-term]").forEach((button) =>
+    button.setAttribute("aria-pressed", String(button.dataset.term === term?.id)),
+  );
+  ui.display.querySelectorAll("[data-copy]").forEach((copy) =>
+    copy.classList.toggle("is-selected", copy.dataset.copy === term?.id),
+  );
+  if (!term) return;
+  const title = node("h2", term.term);
   title.id = "detail-heading";
   ui["detail-content"].replaceChildren(title);
-  if (!term) {
-    ui["detail-content"].append(
-      node(
-        "p",
-        "选中一个术语，就能看到它在当前场景里是什么意思、怎么用，以及可以继续追问什么。",
-      ),
-    );
-    return;
-  }
   ui["detail-content"].append(
     node("p", term.translation, "translation"),
     node("p", term.definition),
@@ -155,79 +160,63 @@ function paintDetail(term) {
   });
   ui["detail-content"].append(follow);
 }
-function openTerm(term) {
+let detailTrigger;
+function openTerm(term, button) {
+  detailTrigger = button;
+  hidePreview();
   paintDetail(term);
-  if (matchMedia("(max-width: 720px)").matches) {
-    ui.clear.focus({ preventScroll: true });
-    document
-      .querySelector(".detail")
-      .scrollIntoView({
-        behavior: motion.matches ? "instant" : "smooth",
-        block: "nearest",
-      });
-  }
+  ui.clear.focus({ preventScroll: true });
 }
-function makeTile(term, isList = false, isClone = false) {
-  const button = node(
-    isClone ? "span" : "button",
-    term.term,
-    isClone ? "tile clone" : "tile",
-  );
+function makeTile(term, index, isList = false, isClone = false) {
+  const button = node(isClone ? "span" : "button", "", isClone ? "tile clone" : "tile");
+  const order = node("span", String(index + 1).padStart(2, "0"), "tile-index");
+  order.setAttribute("aria-hidden", "true");
+  button.append(order, node("span", term.term, "tile-title"));
   if (term.translation && term.translation !== term.term)
-    button.append(node("small", term.translation));
+    button.append(node("small", term.translation, "tile-caption"));
+  button.addEventListener("pointerenter", (event) => {
+    if (!isList && event.pointerType === "mouse") showPreview(button, term);
+  });
+  button.addEventListener("pointerleave", () => {
+    if (previewButton === button && !button.matches(":focus-visible")) hidePreview();
+  });
+  button.addEventListener("click", () => openTerm(term, button));
   if (isClone) {
     button.dataset.copy = term.id;
     button.classList.toggle("is-selected", selected?.id === term.id);
     button.setAttribute("aria-hidden", "true");
-    button.addEventListener("pointerenter", (event) => {
-      if (event.pointerType === "mouse") showPreview(button, term);
-    });
-    button.addEventListener("pointerleave", () => {
-      if (previewButton === button) hidePreview();
-    });
-    button.addEventListener("click", () => openTerm(term));
     return button;
   }
   button.type = "button";
   button.dataset.term = term.id;
   button.setAttribute("aria-pressed", String(selected?.id === term.id));
-  button.addEventListener("pointerenter", (e) => {
-    if (!isList && e.pointerType === "mouse") showPreview(button, term);
-  });
-  button.addEventListener("pointerleave", () => {
-    if (previewButton === button && !button.matches(":focus-visible"))
-      hidePreview();
-  });
   button.addEventListener("focus", () => {
-    if (!isList && button.matches(":focus-visible")) {
-      // Reveal a potentially clipped keyboard target without scrolling the lane.
-      const lane = button.closest(".lane");
-      const track = button.closest(".track");
-      const animation = animations.find((item) => item.effect.target === track);
-      if (animation && lane) {
-        const rect = button.getBoundingClientRect(),
-          bounds = lane.getBoundingClientRect();
-        if (rect.left < bounds.left || rect.right > bounds.right) {
-          const extent = track.firstElementChild.offsetWidth;
-          const info = animation.effect.getTiming();
-          const offset = Math.max(
-            0,
-            Math.min(extent - 1, button.offsetLeft - track.offsetLeft - 12),
-          );
-          animation.currentTime = (info.duration * offset) / extent;
-          lane.scrollLeft = 0;
-        }
+    if (isList || !button.matches(":focus-visible")) return;
+    const lane = button.closest(".lane");
+    const track = button.closest(".track");
+    const animation = animations.find((item) => item.effect.target === track);
+    if (animation && lane) {
+      const rect = button.getBoundingClientRect();
+      const bounds = lane.getBoundingClientRect();
+      if (rect.left < bounds.left + 7 || rect.right > bounds.right - 7) {
+        const offset = Math.max(0, button.offsetLeft - 12);
+        animation.currentTime = animation.effect.getTiming().duration * offset / track.firstElementChild.offsetWidth;
+        lane.scrollLeft = 0;
       }
-      showPreview(button, term);
     }
+    showPreview(button, term);
   });
   button.addEventListener("blur", () => {
     if (previewButton === button && !button.matches(":hover")) hidePreview();
   });
-  button.addEventListener("click", () => openTerm(term));
   return button;
 }
+const velocity = [43, 36, 50, 40]; // CSS pixels per second at 1×, independent of loop length.
+const stagger = [-.1, .61, .19, .44]; // Lead with an already flowing sequence.
 function draw() {
+  const previous = animations.map((animation) =>
+    (animation.currentTime || 0) / animation.effect.getTiming().duration % 1,
+  );
   for (const animation of animations) animation.cancel();
   animations = [];
   hidePreview();
@@ -235,19 +224,13 @@ function draw() {
   ui.count.textContent = `${termSet.length} 个术语`;
   if (!termSet.length) {
     const empty = node("div", "", "empty");
-    empty.append(
-      node("strong", "从一个具体场景开始"),
-      node(
-        "span",
-        "例如，不输入「设计」，试试「让用户在桌面应用里更快找到设置」。",
-      ),
-    );
+    empty.append(node("strong", "描述一个场景"), node("span", "不知道该用什么词？从你正在做的事开始。"));
     ui.display.append(empty);
   } else if (list) {
     const ul = node("ul", "", "terms-list");
-    for (const term of termSet) {
+    for (const [index, term] of termSet.entries()) {
       const item = node("li");
-      const button = makeTile(term, true);
+      const button = makeTile(term, index, true);
       button.title = term.definition;
       item.append(button);
       ul.append(item);
@@ -255,45 +238,33 @@ function draw() {
     ui.display.append(ul);
   } else {
     const laneCount = Math.min(4, termSet.length);
+    const indexed = termSet.map((term, index) => ({ term, index }));
     for (let i = 0; i < laneCount; i++) {
-      const lane = node("div", "", "lane"),
-        track = node("div", "", "track");
-      const originals = node("div", "", "group"),
-        clone = node("div", "", "group");
-      clone.setAttribute("aria-hidden", "true");
-      const subset = termSet.filter((_, index) => index % laneCount === i);
-      const width = Math.max(280, ui.display.clientWidth + 60);
-      originals.style.minWidth = clone.style.minWidth = `${width}px`;
-      for (const term of subset) {
-        originals.append(makeTile(term));
-        clone.append(makeTile(term, false, true));
-      }
+      const lane = node("div", "", "lane");
+      const track = node("div", "", "track");
+      const original = node("div", "", "group");
+      const sequence = indexed.filter(({ index }) => index % laneCount === i);
+      for (const { term, index } of sequence) original.append(makeTile(term, index));
       lane.append(track);
-      track.append(originals, clone);
+      track.append(original);
       ui.display.append(lane);
-      const extras = termSet.filter((term) => !subset.includes(term));
-      for (let j = 0; originals.scrollWidth <= width && j < 12; j++) {
-        const pool = extras.length > 0 ? extras : subset;
-        const repeat = pool[(j + i * 3) % pool.length];
-        originals.append(makeTile(repeat, false, true));
-        clone.append(makeTile(repeat, false, true));
-        if (originals.children.length * 160 >= width) break;
+      // One exact-width sequence is the period. Copies only fill the visible
+      // viewport and are not exposed as extra tab stops or accessible terms.
+      const span = original.getBoundingClientRect().width;
+      const copies = Math.ceil(lane.clientWidth / span) + 1;
+      for (let j = 0; j < copies; j++) {
+        const copy = node("div", "", "group");
+        copy.setAttribute("aria-hidden", "true");
+        for (const { term, index } of sequence) copy.append(makeTile(term, index, false, true));
+        track.append(copy);
       }
-      const spanWidth = originals.offsetWidth;
-      clone.style.width = `${spanWidth}px`;
+      const duration = span / velocity[i] * 1000;
+      const phase = previous[i] ?? ((stagger[i] + 1) % 1);
       const animation = track.animate(
-        [
-          { transform: "translateX(0)" },
-          { transform: `translateX(-${spanWidth}px)` },
-        ],
-        {
-          duration: (spanWidth / (32 + i * 5)) * 1000,
-          iterations: Infinity,
-          easing: "linear",
-        },
+        [{ transform: "translateX(0)" }, { transform: `translateX(-${span}px)` }],
+        { duration, iterations: Infinity, easing: "linear" },
       );
-      animation.currentTime =
-        animation.effect.getTiming().duration * (0.06 + i * 0.12);
+      animation.currentTime = duration * phase;
       animations.push(animation);
     }
   }
@@ -322,12 +293,10 @@ async function generate(value) {
     setMode(data.mode);
     scene = data.scene || value;
     termSet = data.terms;
-    paintDetail(
-      data.mode === "demo" && value === defaultScene ? termSet[0] : undefined,
-    );
+    paintDetail(undefined);
     draw();
     status(
-      `${termSet.length} 个词条已就绪。${data.mode === "demo" ? "当前使用离线词库，不会联网。" : "AI 释义请结合实际场景核对。"}`,
+      data.mode === "demo" ? "" : "AI 释义请结合实际场景核对。",
     );
   } catch (error) {
     if (request !== current || current.signal.aborted) return;
@@ -359,7 +328,9 @@ ui.clear.addEventListener("click", () => {
     (button) => button.dataset.term === selected?.id,
   );
   paintDetail(undefined);
-  (target || ui.scene).focus();
+  const trigger = detailTrigger?.isConnected && detailTrigger.matches("button") ? detailTrigger : target;
+  detailTrigger = undefined;
+  (trigger || ui.scene).focus({ preventScroll: true });
 });
 ui.play.addEventListener("click", () => {
   manualPause = !manualPause;
@@ -376,6 +347,11 @@ ui.speed.addEventListener("input", () => {
   refreshControls();
 });
 document.addEventListener("visibilitychange", refreshControls);
+window.addEventListener("scroll", () => {
+  if (!previewButton) return;
+  cancelAnimationFrame(scrollPending);
+  scrollPending = requestAnimationFrame(positionPreview);
+}, { passive: true });
 document.addEventListener("keydown", (event) => {
   if (event.key === "Escape" && previewButton) hidePreview();
   else if (event.key === "Escape" && selected) ui.clear.click();

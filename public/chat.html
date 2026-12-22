@@ -1,9 +1,36 @@
 <!doctype html>
 <html lang="zh-CN">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="dark"><title>Termdrift · 术语追问</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Crect width=%2732%27 height=%2732%27 rx=%276%27 fill=%27%23101518%27/%3E%3Cpath d=%27M8 24L24 8%27 stroke=%27%23b6efce%27 stroke-width=%273%27/%3E%3Ccircle cx=%278%27 cy=%2724%27 r=%273%27 fill=%27%23b6efce%27/%3E%3Ccircle cx=%2724%27 cy=%278%27 r=%273%27 fill=%27%23b6efce%27/%3E%3C/svg%3E"><link rel="stylesheet" href="/styles.css"><script type="module" src="/chat.js"></script></head>
-<body><header class="top"><a class="brand" href="/"><span class="glyph" aria-hidden="true">╱</span><strong>Termdrift</strong><span class="brand-cn">术语追问</span></a><span class="mode" id="mode">连接中</span></header>
-<main class="shell chat"><section class="chat-context"><p class="eyebrow">FOLLOW-UP / 独立对话</p><h1 id="term-title">术语追问</h1><p id="term-scene"></p><p id="term-definition"></p></section>
-<div class="chat-log" id="chat-log" role="log" aria-label="对话记录"></div>
-<p class="notice" id="chat-status" aria-live="polite"></p>
-<form class="chat-form" id="chat-form" hidden><label for="question">继续问一个问题</label><textarea id="question" rows="3" required maxlength="600"></textarea><button type="submit" class="primary">发送问题 ↗</button></form>
-</main></body></html>
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Termdrift · 术语追问</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='%23171715' d='M0 0h32v32H0z'/%3E%3Cpath fill='none' stroke='%23d9ee91' stroke-width='2.5' d='M4 10h24M4 16h18M4 22h12'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/chat.js"></script>
+</head>
+<body class="follow-up">
+  <header class="masthead">
+    <a class="brand" href="/" aria-label="返回 Termdrift 术语流"><span class="mark" aria-hidden="true"><i></i><i></i><i></i></span>Termdrift</a>
+    <span class="mode" id="mode">连接中</span>
+  </header>
+  <main class="chat">
+    <a class="back" href="/">← 返回术语流</a>
+    <section class="chat-context" aria-labelledby="term-title">
+      <p id="term-scene"></p>
+      <h1 id="term-title">术语追问</h1>
+      <p id="term-translation"></p>
+      <p id="term-definition"></p>
+    </section>
+    <section class="conversation" aria-label="词条追问">
+      <div class="chat-log" id="chat-log" role="log" aria-label="对话记录"></div>
+      <form class="chat-form" id="chat-form" hidden>
+        <label for="question">你想再问什么？</label>
+        <textarea id="question" rows="3" required maxlength="600"></textarea>
+        <button type="submit" class="primary">发送问题 <span aria-hidden="true">↗</span></button>
+      </form>
+      <p class="notice" id="chat-status" role="status"></p>
+    </section>
+  </main>
+</body>
+</html>

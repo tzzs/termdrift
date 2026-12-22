@@ -29,7 +29,7 @@ if (
   let pending = false;
   const setMode = (current) => {
     byId("mode").textContent =
-      current === "deepseek" ? "DEEPSEEK · 联网对话" : "DEMO · 示例回答";
+      current === "deepseek" ? "DeepSeek · 联网对话" : "离线示例";
   };
   const add = (role, content) => {
     const article = document.createElement("article");
@@ -45,6 +45,7 @@ if (
   setMode(mode);
   byId("term-title").textContent = term.term;
   byId("term-scene").textContent = `场景：${scene}`;
+  byId("term-translation").textContent = term.translation === term.term ? "" : (term.translation || "");
   byId("term-definition").textContent = term.definition;
   status.textContent =
     mode === "deepseek"
